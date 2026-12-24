@@ -48,12 +48,14 @@ object DriveAuth {
     suspend fun authorize(c: Context): Outcome = try {
         val r = Identity.getAuthorizationClient(c).authorize(request(c)).await()
         val pi = r.pendingIntent
+        android.util.Log.i("DriveAuth", "authorize：需要同意=${r.hasResolution()} 有權杖=${r.accessToken != null}")
         when {
             r.hasResolution() && pi != null -> Outcome.NeedsConsent(pi)
             r.accessToken != null -> Outcome.Token(r.accessToken!!)
             else -> Outcome.Failed("沒有取得雲端硬碟的存取權。")
         }
     } catch (e: Exception) {
+        android.util.Log.w("DriveAuth", "authorize 失敗：${e.javaClass.simpleName} ${e.message}")
         Outcome.Failed("連不上 Google 帳號：${e.message ?: e.javaClass.simpleName}")
     }
 
