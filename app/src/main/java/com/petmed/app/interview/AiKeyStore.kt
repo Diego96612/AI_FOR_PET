@@ -1,7 +1,6 @@
 package com.petmed.app.interview
 
 import android.content.Context
-import com.petmed.app.BuildConfig
 
 /**
  * 在 App 內儲存 AI 供應商、金鑰與模型，讓金鑰過期、模型被下架時不用重新 Build。
@@ -15,16 +14,16 @@ object AiKeyStore {
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun savedProvider(c: Context): AiProvider =
-        runCatching { AiProvider.valueOf(prefs(c).getString(K_PROVIDER, null) ?: "") }.getOrDefault(AiProvider.GROQ)
+        runCatching { AiProvider.valueOf(prefs(c).getString(K_PROVIDER, null) ?: "") }.getOrDefault(AiProvider.GEMINI)
 
     fun savedKey(c: Context, p: AiProvider): String = prefs(c).getString("key_${p.name}", "") ?: ""
     fun savedModel(c: Context, p: AiProvider): String = prefs(c).getString("model_${p.name}", "")?.ifBlank { null } ?: p.defaultModel
     fun savedUrl(c: Context, p: AiProvider): String = prefs(c).getString("url_${p.name}", "")?.ifBlank { null } ?: p.defaultUrl
 
-    /** App 啟動時呼叫：把儲存的設定套用到 AiAssist。沒有儲存的 Groq 金鑰就退回建置時內建的。 */
+    /** App 啟動時呼叫：把儲存的設定套用到 AiAssist。 */
     fun load(c: Context) {
         val p = savedProvider(c)
-        val key = savedKey(c, p).ifBlank { if (p == AiProvider.GROQ) BuildConfig.GROQ_API_KEY else "" }
+        val key = savedKey(c, p)
         AiAssist.config = AiConfig(p, key, savedModel(c, p), savedUrl(c, p))
     }
 
@@ -43,7 +42,7 @@ object AiKeyStore {
     fun hasOverride(c: Context): Boolean = savedKey(c, savedProvider(c)).isNotBlank()
 
     /** 金鑰格式的基本檢查（不呼叫網路）。回傳 null 代表格式沒問題。 */
-    fun formatProblem(key: String, provider: AiProvider = AiProvider.GROQ): String? {
+    fun formatProblem(key: String, provider: AiProvider = AiProvider.GEMINI): String? {
         val k = key.trim()
         if (k.isEmpty()) return null
         return when {

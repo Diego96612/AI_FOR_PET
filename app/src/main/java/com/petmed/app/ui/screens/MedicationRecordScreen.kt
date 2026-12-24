@@ -67,6 +67,7 @@ import com.petmed.app.ui.viewmodel.MedicationViewModel
 
 @Composable
 fun MedicationRecordScreen(
+    onBack: () -> Unit = {},
     medicationViewModel: MedicationViewModel = viewModel()
 ) {
     val records by medicationViewModel.records.collectAsState()

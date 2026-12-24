@@ -19,7 +19,7 @@ import com.google.gson.JsonParser
  */
 enum class AiProvider(val label: String, val defaultModel: String, val defaultUrl: String, val keyPrefix: String) {
     ANTHROPIC("Claude（Anthropic，付費）", "claude-sonnet-5-5", "https://api.anthropic.com/v1/messages", "sk-ant-"),
-    GEMINI("Gemini（Google，有免費額度）", "gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", ""),
+    GEMINI("Gemini（Google，有免費額度）", "gemini-3.8-flash", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", ""),
     GROQ("Groq（金鑰可能過期）", "openai/gpt-oss-20b", "https://api.groq.com/openai/v1/chat/completions", "gsk_"),
     CUSTOM("自訂（OpenAI 相容）", "", "", "")
 }
@@ -47,7 +47,7 @@ object AiProtocol {
         )
     }
 
-    fun requestBody(cfg: AiConfig, system: String, user: String, maxTokens: Int): String {
+    fun requestBody(cfg: AiConfig, system: String, user: String, maxTokens: Int, imageJpegBase64: String? = null): String {
         val root = JsonObject()
         root.addProperty("model", cfg.model)
         when (cfg.provider) {
@@ -55,13 +55,13 @@ object AiProtocol {
                 root.addProperty("max_tokens", maxOf(maxTokens, ANTHROPIC_MAX_TOKENS))
                 root.addProperty("system", system)
                 root.add("messages", JsonArray().apply {
-                    add(JsonObject().apply { addProperty("role", "user"); addProperty("content", user) })
+                    add(JsonObject().apply { addProperty("role", "user"); add("content", userContent(cfg.provider, user, imageJpegBase64)) })
                 })
             }
             else -> {
                 root.add("messages", JsonArray().apply {
                     add(JsonObject().apply { addProperty("role", "system"); addProperty("content", system) })
-                    add(JsonObject().apply { addProperty("role", "user"); addProperty("content", user) })
+                    add(JsonObject().apply { addProperty("role", "user"); add("content", userContent(cfg.provider, user, imageJpegBase64)) })
                 })
                 if (cfg.provider == AiProvider.GROQ) {
                     root.addProperty("max_completion_tokens", maxTokens)
@@ -75,6 +75,28 @@ object AiProtocol {
             }
         }
         return root.toString()
+    }
+
+    /** 使用者訊息：純文字，或「文字＋一張照片」（Claude 與 OpenAI 相容格式不同）。 */
+    private fun userContent(provider: AiProvider, user: String, imageJpegBase64: String?): com.google.gson.JsonElement {
+        if (imageJpegBase64 == null) return com.google.gson.JsonPrimitive(user)
+        val arr = JsonArray()
+        if (provider == AiProvider.ANTHROPIC) {
+            arr.add(JsonObject().apply {
+                addProperty("type", "image")
+                add("source", JsonObject().apply {
+                    addProperty("type", "base64"); addProperty("media_type", "image/jpeg"); addProperty("data", imageJpegBase64)
+                })
+            })
+            arr.add(JsonObject().apply { addProperty("type", "text"); addProperty("text", user) })
+        } else {
+            arr.add(JsonObject().apply { addProperty("type", "text"); addProperty("text", user) })
+            arr.add(JsonObject().apply {
+                addProperty("type", "image_url")
+                add("image_url", JsonObject().apply { addProperty("url", "data:image/jpeg;base64,$imageJpegBase64") })
+            })
+        }
+        return arr
     }
 
     /** 從回應取出文字。Claude 只取 type == "text" 的區塊（跳過 thinking）。取不到回傳 null。 */
@@ -98,7 +120,7 @@ object AiProtocol {
         val b = body.lowercase()
         return when {
             "expired_api_key" in b -> "AI 金鑰已過期。請重新建立一把金鑰，再貼到「AI 設定」。"
-            "limit: 0" in b -> "這個模型在你的帳號沒有免費額度（limit: 0）。請在「AI 設定」換一個模型，例如 gemini-2.5-flash，或改用其他供應商。"
+            "limit: 0" in b -> "這個模型在你的帳號沒有免費額度（limit: 0）。請在「AI 設定」換一個模型，例如 gemini-3.8-flash，或改用其他供應商。"
             "credit balance" in b || "insufficient" in b || "billing" in b || httpCode == 402 ->
                 "AI 帳戶餘額不足。請到供應商網站儲值後再試。"
             "authentication_error" in b || "invalid_api_key" in b || "invalid x-api-key" in b || httpCode == 401 ->

@@ -40,7 +40,7 @@ fun Map<String, String>.picked(id: String): Set<String> =
 fun Map<String, String>.has(id: String, option: String): Boolean = picked(id).contains(option) || this[id] == option
 
 /**
- * 問診題庫。題目來源與完整說明見 `中化AI問診資料/整理/02～04`。
+ * 問診題庫。題目來源見各題的 source 欄位。
  * 出處簡稱：
  *  Merck 犬／Merck 貓＝Merck Veterinary Manual 飼主版；UTenn 年度＝U. Tennessee VMR-143；
  *  UTenn derm＝VMR075；TAMU＝Texas A&M 皮膚科 2013；Metro＝metro-vet.com 內科問卷（機構未載明）；

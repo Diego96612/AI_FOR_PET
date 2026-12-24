@@ -6,9 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.petmed.app.data.database.AppDatabase
 import com.petmed.app.data.model.MedicationRecord
 import com.petmed.app.data.model.Pet
-import com.petmed.app.data.repository.FirestoreRepository
 import com.petmed.app.data.repository.MedicationRepository
-import com.petmed.app.data.repository.UploadConsentStore
 import com.petmed.app.notification.AlarmScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -72,11 +70,6 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
     fun update(record: MedicationRecord, pet: Pet? = null) {
         viewModelScope.launch {
             repository.update(record)
-            if (record.isCompleted && !record.isRepeat &&
-                UploadConsentStore.hasConsented(getApplication())
-            ) {
-                runCatching { FirestoreRepository.uploadMedicationLog(record, pet) }
-            }
         }
     }
 

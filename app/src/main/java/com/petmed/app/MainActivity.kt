@@ -11,6 +11,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.petmed.app.interview.AiKeyStore.load(this)
         setContent {
             PetMedAppTheme {
                 AppNavGraph()

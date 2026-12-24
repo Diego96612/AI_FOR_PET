@@ -527,7 +527,7 @@ object VaccineGuide {
 
     private val unsafeAnswer = listOf(
         "診斷為", "診斷是", "可能是", "疑似", "劑量", "毫克", "mg", "建議使用", "建議服用", "建議給",
-        "中化", "滴爾易", "舒爾利", "力停疼", "折扣", "優惠"
+        "折扣", "優惠"
     )
 
     const val SAFE_ANSWER = "這個問題手冊沒辦法安全地回答，建議直接詢問獸醫。"

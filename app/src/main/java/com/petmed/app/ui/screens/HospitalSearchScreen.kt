@@ -63,6 +63,7 @@ private val HOSPITAL_URLS = mapOf(
 
 @Composable
 fun HospitalSearchScreen(
+    onBack: () -> Unit = {},
     hospitalViewModel: HospitalViewModel = viewModel()
 ) {
     var searchQuery by remember { mutableStateOf(TextFieldValue("")) }

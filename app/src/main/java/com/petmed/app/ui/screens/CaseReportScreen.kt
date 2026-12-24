@@ -71,7 +71,6 @@ import com.petmed.app.interview.MULTI_SEP
 import com.petmed.app.interview.PdfExporter
 import com.petmed.app.interview.QType
 import com.petmed.app.interview.ReportBuilder
-import com.petmed.app.interview.VideoCatalog
 import com.petmed.app.ui.components.PhotoThumb
 import com.petmed.app.ui.theme.Brown
 import com.petmed.app.ui.theme.BrownLight
@@ -263,29 +262,6 @@ fun CaseReportScreen(
                                     )
                                 }
                                 repeat(4 - photos.takeLast(4).size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
-                }
-
-                // ───── 衛教影片（人工審核清單）─────
-                val videos = VideoCatalog.forCase(selectedCategories, c.species)
-                if (videos.isNotEmpty()) {
-                    item {
-                        Card2 {
-                            Text("相關衛教影片", color = Orange, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text("以下影片由人工查證存在並審核，不是 AI 產生的連結。", color = BrownLight, fontSize = 11.sp)
-                            videos.forEach { v ->
-                                Spacer(Modifier.height(8.dp))
-                                Text(v.title, color = Brown, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text("${v.channel}・${v.language}", color = BrownLight, fontSize = 12.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text(v.about, color = Brown, fontSize = 12.sp, lineHeight = 17.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text("⚠ ${v.caution}", color = Red, fontSize = 11.sp, lineHeight = 16.sp)
-                                OutlinedButton(onClick = {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(v.url)).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                                }) { Text("前往觀看", color = Orange) }
                             }
                         }
                     }

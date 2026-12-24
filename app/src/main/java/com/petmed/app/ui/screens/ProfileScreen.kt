@@ -70,6 +70,7 @@ import com.petmed.app.ui.viewmodel.PetViewModel
 
 @Composable
 fun ProfileScreen(
+    onBack: () -> Unit = {},
     petViewModel: PetViewModel = viewModel()
 ) {
     val context = LocalContext.current
