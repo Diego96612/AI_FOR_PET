@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.petmed.app.data.database.AppDatabase
 import com.petmed.app.data.model.MedicationRecord
 import com.petmed.app.data.model.Pet
+import com.petmed.app.data.repository.ConsentStore
+import com.petmed.app.data.repository.Repo
 import com.petmed.app.data.repository.MedicationRepository
 import com.petmed.app.notification.AlarmScheduler
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,18 +60,15 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
     fun insert(record: MedicationRecord) {
         viewModelScope.launch {
             val newId = repository.insert(record).toInt()
-            val recordWithId = record.copy(id = newId)
-            if (record.isRepeat) {
-                if (record.isRepeatActive) AlarmScheduler.scheduleRepeat(getApplication(), recordWithId)
-            } else {
-                AlarmScheduler.schedule(getApplication(), recordWithId)
-            }
+            schedule(record.copy(id = newId))
+            Repo.changed(getApplication())
         }
     }
 
     fun update(record: MedicationRecord, pet: Pet? = null) {
         viewModelScope.launch {
             repository.update(record)
+            Repo.changed(getApplication())
         }
     }
 
@@ -77,11 +76,8 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             AlarmScheduler.cancel(getApplication(), old)
             repository.update(new)
-            if (new.isRepeat) {
-                if (new.isRepeatActive) AlarmScheduler.scheduleRepeat(getApplication(), new)
-            } else {
-                if (new.dateTime.isNotBlank()) AlarmScheduler.schedule(getApplication(), new)
-            }
+            schedule(new)
+            Repo.changed(getApplication())
         }
     }
 
@@ -89,8 +85,19 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
         val updated = record.copy(isRepeatActive = active)
         viewModelScope.launch {
             repository.update(updated)
-            if (active) AlarmScheduler.scheduleRepeat(getApplication(), updated)
+            if (active) schedule(updated)
             else AlarmScheduler.cancelRepeat(getApplication(), record)
+            Repo.changed(getApplication())
+        }
+    }
+
+    /** 只有同意通知時才排鬧鐘 */
+    private fun schedule(record: MedicationRecord) {
+        if (!ConsentStore.granted(getApplication(), ConsentStore.NOTIFY)) return
+        if (record.isRepeat) {
+            if (record.isRepeatActive) AlarmScheduler.scheduleRepeat(getApplication(), record)
+        } else if (record.dateTime.isNotBlank()) {
+            AlarmScheduler.schedule(getApplication(), record)
         }
     }
 
@@ -112,6 +119,7 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             AlarmScheduler.cancel(getApplication(), record)
             repository.delete(record)
+            Repo.changed(getApplication())
         }
     }
 }

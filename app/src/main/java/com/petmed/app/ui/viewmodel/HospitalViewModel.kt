@@ -30,7 +30,8 @@ class HospitalViewModel : ViewModel() {
             _isLoading.value = true
             _error.value = null
             try {
-                _hospitals.value = repository.fetchHospitals()
+                // 示意版只列士林區
+                _hospitals.value = repository.fetchHospitals().filter { it.district.endsWith("士林區") }
             } catch (e: Exception) {
                 _error.value = "載入失敗，請檢查網路連線"
             } finally {

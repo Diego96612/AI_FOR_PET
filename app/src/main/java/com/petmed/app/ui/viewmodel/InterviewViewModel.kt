@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.petmed.app.data.database.AppDatabase
+import com.petmed.app.data.repository.ConsentStore
 import com.petmed.app.data.model.CaseEvent
 import com.petmed.app.data.model.CaseField
 import com.petmed.app.data.model.CasePhoto
@@ -36,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 sealed class Msg {
     data class Bot(val text: String) : Msg()
-    data class User(val text: String) : Msg()
+    data class User(val text: String, val typed: Boolean = false) : Msg()
     data class Alert(val flag: RedFlag) : Msg()
 }
 
@@ -79,6 +80,15 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
     val cases: StateFlow<List<HealthCase>> = dao.observeAllCases()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** 目前記錄的寵物名（頁首用） */
+    val petName = MutableStateFlow("")
+
+    /** 飼主同意使用 AI 且有金鑰才呼叫 AI，否則走固定題庫。 */
+    private fun aiOn(): Boolean =
+        ConsentStore.granted(getApplication(), ConsentStore.AI) && AiAssist.available
+
+    private fun aiReason(): String = if (aiOn()) AiAssist.lastError ?: "原因不明" else "AI 目前沒有開啟"
+
     private enum class Stage { PET_PICK, SPECIES_PICK, BANK }
 
     // 啟動前的特殊題（不屬於題庫，也不存為欄位）
@@ -118,6 +128,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
     private fun resetState() {
         answers.clear(); states.clear(); shownFlags.clear(); pendingChat.clear()
         caseId = null; pet = null; speciesText = ""; species = Species.OTHER; extraSeq = 0
+        petName.value = ""
     }
 
     fun start(allowOffer: Boolean = true) {
@@ -125,7 +136,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
         _ui.value = InterviewUi(
             messages = listOf(
                 Msg.Bot(
-                    "你好，我是AI 記錄助理。我會陪你把牠的狀況整理成一份給獸醫看的紀錄。\n\n" +
+                    "你好，我是 AI 紀錄助理。我會陪你把牠的狀況整理成一份給獸醫看的紀錄。\n\n" +
                         "你可以照我的問題回答，也可以直接用自己的話說，想到什麼就說什麼，我會幫你整理進紀錄。" +
                         "我不會診斷，也不會建議用藥。如果牠現在有緊急狀況，請先聯絡獸醫或前往急診。"
                 )
@@ -189,6 +200,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
             pets = withContext(Dispatchers.IO) { db.petDao().getAllOnce() }
             pet = pets.firstOrNull { it.id == c.petId }
             applyPetSpecies(pet?.species?.ifBlank { null } ?: c.species)
+            petName.value = c.petName
             loaded.second.filter { it.state == CaseField.STATE_ANSWERED || it.state == CaseField.STATE_UNKNOWN }.forEach {
                 answers[it.fieldKey] = it.value
                 states[it.fieldKey] = it.state
@@ -212,7 +224,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
                     CaseEvent.ANSWERED -> Transcript.parseAnswered(e.detail)?.let { t ->
                         if (InterviewBank.get(t.questionId) != null) { msgs += Msg.Bot(t.question); msgs += Msg.User(t.answer) }
                     }
-                    CaseEvent.CHAT -> Transcript.parseChat(e.detail)?.let { msgs += if (it.fromUser) Msg.User(it.text) else Msg.Bot(it.text) }
+                    CaseEvent.CHAT -> Transcript.parseChat(e.detail)?.let { msgs += if (it.fromUser) Msg.User(it.text, typed = true) else Msg.Bot(it.text) }
                     CaseEvent.RED_FLAG -> RedFlag.values().firstOrNull { it.name == e.detail.substringBefore("｜") }?.let {
                         msgs += Msg.Alert(it); shownFlags += it
                     }
@@ -242,6 +254,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
     private fun beginBank() {
         stage = Stage.BANK
         val name = pet?.name?.takeIf { it.isNotBlank() }
+        petName.value = name.orEmpty()
         if (name != null) append(Msg.Bot("好的，這次記錄「$name」的狀況。"))
         if (species == Species.OTHER) {
             append(Msg.Bot("提醒：目前的題目主要依據犬貓的資料整理，其他物種的題目還沒有經過查證，請以你的描述為主。"))
@@ -316,21 +329,22 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
         val q = _ui.value.current
         if (q != null && (q.id == "pet_pick" || q.id == "species_pick")) { legacyAnswer(q, text); return }
         if (q == null && !_ui.value.finished) return
-        if (AiAssist.available) { agentTurn(text, q); return }
+        if (aiOn()) { agentTurn(text, q); return }
         if (q != null) { legacyAnswer(q, text); return }
-        // 已結束、但 AI 沒有設定
-        append(Msg.User(text))
-        append(Msg.Bot("AI 還沒有設定，所以沒辦法用對話補充。你可以到右上角「AI 設定」貼上金鑰，或在報告頁直接點欄位修改。"))
+        // 已結束、但 AI 沒有開啟
+        append(Msg.User(text, typed = true))
+        append(Msg.Bot("AI 目前沒有開啟，沒辦法用對話補充。可以到右上角的設定開啟，或在報告頁直接點欄位修改。"))
     }
 
     /** 固定流程的作法：文字題直接存；選擇題先本地比對，再請 AI 對應，最後存原文。 */
     private fun legacyAnswer(q: Question, text: String) {
         if (q.type == QType.TEXT || q.options.isEmpty()) {
-            submit(q, text, CaseField.STATE_ANSWERED, text); return
+            submit(q, text, CaseField.STATE_ANSWERED, text, typed = true); return
         }
         val local = matchLocally(q, text)
-        if (local != null) { submit(q, local.joinToString(MULTI_SEP), CaseField.STATE_ANSWERED, text); return }
-        _ui.value = _ui.value.copy(busy = true, messages = _ui.value.messages + Msg.User(text))
+        if (local != null) { submit(q, local.joinToString(MULTI_SEP), CaseField.STATE_ANSWERED, text, typed = true); return }
+        if (!aiOn()) { submit(q, text, CaseField.STATE_ANSWERED, text, typed = true); return }
+        _ui.value = _ui.value.copy(busy = true, messages = _ui.value.messages + Msg.User(text, typed = true))
         viewModelScope.launch {
             val mapped = withContext(Dispatchers.IO) { AiAssist.mapAnswer(q, text) }
             val value = when {
@@ -390,7 +404,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** 自由對話的一個回合。pending 為 null 代表問診已結束（補充與修改）。 */
     private fun agentTurn(text: String, pending: Question?) {
-        _ui.value = _ui.value.copy(busy = true, messages = _ui.value.messages + Msg.User(text))
+        _ui.value = _ui.value.copy(busy = true, messages = _ui.value.messages + Msg.User(text, typed = true))
         viewModelScope.launch {
             val catalog = AgentProtocol.catalogFor(species)
             val recorded = answers.entries.mapNotNull { (k, v) -> InterviewBank.get(k)?.let { it.label to v } }
@@ -408,7 +422,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
                 if (pending != null) {
                     submitAfterEcho(pending, text)
                 } else {
-                    append(Msg.Bot("這句話這次沒有被記錄。你可以到報告頁直接修改欄位，或到右上角「AI 設定」檢查金鑰。"))
+                    append(Msg.Bot("這句話這次沒有被記錄。你可以到報告頁直接修改欄位，或到右上角的設定檢查金鑰。"))
                     _ui.value = _ui.value.copy(busy = false)
                 }
                 return@launch
@@ -525,13 +539,14 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
             }
             append(Msg.Bot(
                 if (narrative != null) "摘要也更新好了。可以按下面的按鈕查看報告。"
-                else "摘要這次沒有重新整理：${AiAssist.lastError ?: "原因不明"}。內容都已存好，可以到報告頁再試一次。"
+                else "摘要這次沒有重新整理：${aiReason()}。內容都已存好，可以到報告頁再試一次。"
             ))
             _ui.value = _ui.value.copy(busy = false)
         }
     }
 
     private suspend fun generateNarrative(id: Long): String? = withContext(Dispatchers.IO) {
+        if (!aiOn()) return@withContext null
         val c = dao.getCase(id) ?: return@withContext null
         val fields = dao.getFields(id)
         val header = "寵物：${c.petName.ifBlank { "未提供" }}，物種：${c.species.ifBlank { "未提供" }}，品種：${c.breed.ifBlank { "未提供" }}"
@@ -540,8 +555,8 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
 
     // ───────── 固定流程內部 ─────────
 
-    private fun submit(q: Question, value: String, state: String, display: String, echo: Boolean = true) {
-        if (echo) append(Msg.User(display))
+    private fun submit(q: Question, value: String, state: String, display: String, echo: Boolean = true, typed: Boolean = false) {
+        if (echo) append(Msg.User(display, typed))
         // 啟動前的特殊題
         when (q.id) {
             "pet_pick" -> {
@@ -630,7 +645,7 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
                 dao.insertEvent(CaseEvent(caseId = id, kind = CaseEvent.AI_SUMMARY, detail = if (narrative != null) "已產生摘要" else "未產生摘要（網路或內容檢查未通過）"))
             }
             if (narrative == null) {
-                append(Msg.Bot("這次沒有產生 AI 摘要：${AiAssist.lastError ?: "原因不明"}\n其他內容都已經存好，之後可以在報告頁再試一次。"))
+                append(Msg.Bot("這次沒有產生 AI 摘要：${aiReason()}\n其他內容都已經存好，之後可以在報告頁再試一次。"))
             }
             append(Msg.Bot("整理好了。你可以檢視、修改每一項內容，也可以匯出 PDF 給獸醫。\n如果還想補充或更正，直接在下面跟我說就好。"))
             _ui.value = _ui.value.copy(finished = true, busy = false, caseId = id, chatMode = true)
@@ -677,6 +692,10 @@ class CaseReportViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun regenerateNarrative(id: Long) {
+        if (!ConsentStore.granted(getApplication(), ConsentStore.AI) || !AiAssist.available) {
+            lastMessage.value = "AI 目前沒有開啟，可以到設定頁開啟。"
+            return
+        }
         viewModelScope.launch {
             _busy.value = true
             val result = withContext(Dispatchers.IO) {

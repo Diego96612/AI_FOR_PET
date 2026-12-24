@@ -242,7 +242,7 @@ fun AppNavGraph() {
                     composable(R.SHOP) { ShopScreen(onNavigate = ::go) }
 
                     composable(R.AI_CHAT) {
-                        InterviewScreen(onBack = up, onOpenCase = { id -> go(R.case(id)) })
+                        InterviewScreen(onBack = up, onOpenCase = { id -> go(R.case(id)) }, onOpenSettings = { go(R.SETTINGS) })
                     }
                     composable(R.HANDBOOK) { VaccineGuideScreen(onBack = up) }
                     composable(R.ORDERS) { OrdersScreen(onBack = up, onNavigate = ::go) }
@@ -274,7 +274,7 @@ fun AppNavGraph() {
                         CasePhotoScreen(caseId = e.arguments?.getLong("id") ?: 0L, onBack = up)
                     }
                     composable(R.CASE_CHAT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
-                        InterviewScreen(onBack = up, onOpenCase = { up() }, openCaseId = e.arguments?.getLong("id") ?: 0L)
+                        InterviewScreen(onBack = up, onOpenCase = { up() }, openCaseId = e.arguments?.getLong("id") ?: 0L, onOpenSettings = { go(R.SETTINGS) })
                     }
                 }
             }

@@ -3,7 +3,10 @@ package com.petmed.app.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.petmed.app.care.Knowledge
 import com.petmed.app.data.database.AppDatabase
+import com.petmed.app.data.repository.ConsentStore
+import com.petmed.app.interview.AiKeyStore
 import com.petmed.app.data.model.Pet
 import com.petmed.app.data.model.VaccineRecord
 import com.petmed.app.interview.AiAssist
@@ -33,6 +36,8 @@ class VaccineViewModel(application: Application) : AndroidViewModel(application)
     private val db = AppDatabase.getInstance(application)
     private val vaccineDao = db.vaccineDao()
     private val petDao = db.petDao()
+
+    init { AiKeyStore.load(application) }
 
     val pets: StateFlow<List<Pet>> = petDao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -101,6 +106,10 @@ class VaccineViewModel(application: Application) : AndroidViewModel(application)
         val pet = selectedPet.value ?: return
         val sp = species.value ?: return
         if (q.isEmpty() || busy.value) return
+        if (!ConsentStore.granted(getApplication(), ConsentStore.AI) || !AiAssist.available) {
+            chatError.value = "AI 目前沒有開啟，可以到設定頁開啟。手冊上的內容仍然可以看。"
+            return
+        }
         busy.value = true
         chatError.value = null
         val birth = DateUtil.parse(pet.birthDate)
@@ -112,7 +121,14 @@ class VaccineViewModel(application: Application) : AndroidViewModel(application)
         val knowledge = VaccineGuide.knowledgeText(sp)
         val history = _chat.value.map { it.question to it.answer }
         viewModelScope.launch {
-            val answer = withContext(Dispatchers.IO) { AiAssist.handbookAnswer(header, knowledge, history, q) }
+            val answer = withContext(Dispatchers.IO) {
+                // 手冊內容之外，再附上最相關的 3 段衛教資料
+                val extra = Knowledge.search(getApplication(), q, sp.label, 3)
+                    .joinToString("\n\n") { it.text }
+                val all = if (extra.isEmpty()) knowledge else "$knowledge\n\n衛教資料段落：\n$extra"
+                AiAssist.handbookAnswer(header, all, history, q)
+                    ?.let { if (AiAssist.isSafe(it)) it else VaccineGuide.SAFE_ANSWER }
+            }
             if (answer == null) {
                 chatError.value = AiAssist.lastError ?: "AI 暫時無法回答。手冊上的內容仍然可以看。"
             } else {

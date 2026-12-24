@@ -1,5 +1,11 @@
 package com.petmed.app.ui.screens
 
+import com.petmed.app.ui.theme.Brand
+import com.petmed.app.ui.theme.Mint
+import com.petmed.app.ui.theme.Coral
+import com.petmed.app.ui.theme.Ink
+import com.petmed.app.ui.theme.Sub
+import com.petmed.app.ui.theme.Paper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,19 +23,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,14 +52,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.petmed.app.data.model.CasePhoto
 import com.petmed.app.interview.PhotoStore
 import com.petmed.app.interview.ReportBuilder
+import androidx.compose.ui.platform.LocalContext
+import com.petmed.app.data.repository.ConsentStore
+import com.petmed.app.ui.components.GreenHeader
 import com.petmed.app.ui.components.PhotoAddRow
 import com.petmed.app.ui.components.PhotoThumb
-import com.petmed.app.ui.theme.Brown
-import com.petmed.app.ui.theme.BrownLight
-import com.petmed.app.ui.theme.Cream
-import com.petmed.app.ui.theme.Orange
-import com.petmed.app.ui.theme.Red
-import com.petmed.app.ui.theme.White
 import com.petmed.app.ui.viewmodel.CaseReportViewModel
 
 /** 一個狀況的照片相簿：同一次狀況的各種照片放在一起，每張可以寫說明。 */
@@ -73,22 +71,14 @@ fun CasePhotoScreen(
     val photos by photosFlow.collectAsState(initial = emptyList())
     var viewing by remember { mutableStateOf<CasePhoto?>(null) }
 
-    Column(Modifier.fillMaxSize().background(Cream)) {
-        Row(
-            Modifier.fillMaxWidth().background(Orange).statusBarsPadding().padding(horizontal = 4.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = White)
-            }
-            Text("照片相簿（${photos.size}）", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
+    Column(Modifier.fillMaxSize().background(Mint)) {
+        GreenHeader("照片相簿（${photos.size}）", onBack = onBack)
 
         if (photos.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     "還沒有照片。\n把這次狀況的各種照片放在這裡，\n獸醫看診時可以一起參考。",
-                    color = BrownLight, fontSize = 14.sp, lineHeight = 21.sp
+                    color = Sub, fontSize = 14.sp, lineHeight = 21.sp
                 )
             }
         } else {
@@ -101,16 +91,16 @@ fun CasePhotoScreen(
             ) {
                 items(photos, key = { it.id }) { p ->
                     Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).background(White).clickable { viewing = p }
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(Paper).clickable { viewing = p }
                     ) {
                         PhotoThumb(p.filePath, Modifier.fillMaxWidth().aspectRatio(1f))
                         Column(Modifier.padding(8.dp)) {
                             Text(
-                                p.topic.ifBlank { "照片" }, color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Medium
+                                p.topic.ifBlank { "照片" }, color = Brand, fontSize = 11.sp, fontWeight = FontWeight.Medium
                             )
                             Text(
                                 p.note.ifBlank { ReportBuilder.formatTime(p.takenAt) },
-                                color = Brown, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                color = Ink, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -118,13 +108,17 @@ fun CasePhotoScreen(
             }
         }
 
-        Column(Modifier.fillMaxWidth().background(White).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
-            PhotoAddRow(
-                caseId = caseId,
-                hint = "建議：近拍和全景各一張，光線充足。照片只存在這支手機的 App 裡，不含拍攝位置。這是方便獸醫參考，不是診斷。",
-                defaultTopic = "其他",
-                onSave = { file, note, topic -> vm.addPhoto(caseId, file, note, topic) }
-            )
+        Column(Modifier.fillMaxWidth().background(Paper).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            if (ConsentStore.granted(LocalContext.current, ConsentStore.CAMERA)) {
+                PhotoAddRow(
+                    caseId = caseId,
+                    hint = "建議：近拍和全景各一張，光線充足。照片只存在這支手機的 App 裡，不含拍攝位置。這是方便獸醫參考，不是診斷。",
+                    defaultTopic = "其他",
+                    onSave = { file, note, topic -> vm.addPhoto(caseId, file, note, topic) }
+                )
+            } else {
+                Text("你沒有同意使用相機與相簿，所以不能拍照。", color = Sub, fontSize = 13.sp)
+            }
         }
     }
 
@@ -154,12 +148,12 @@ fun CasePhotoScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { vm.updatePhoto(p, note, topic); viewing = null }) { Text("儲存", color = Orange) }
+                TextButton(onClick = { vm.updatePhoto(p, note, topic); viewing = null }) { Text("儲存", color = Brand) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { vm.deletePhoto(p); viewing = null }) { Text("刪除", color = Red) }
-                    TextButton(onClick = { viewing = null }) { Text("關閉", color = BrownLight) }
+                    TextButton(onClick = { vm.deletePhoto(p); viewing = null }) { Text("刪除", color = Coral) }
+                    TextButton(onClick = { viewing = null }) { Text("關閉", color = Sub) }
                 }
             }
         )

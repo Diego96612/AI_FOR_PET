@@ -1,5 +1,14 @@
 package com.petmed.app.ui.screens
 
+import com.petmed.app.ui.theme.Brand
+import com.petmed.app.ui.theme.Mint
+import com.petmed.app.ui.theme.Leaf
+import com.petmed.app.ui.theme.Sun
+import com.petmed.app.ui.theme.Coral
+import com.petmed.app.ui.theme.Ink
+import com.petmed.app.ui.theme.Sub
+import com.petmed.app.ui.theme.Paper
+import com.petmed.app.ui.theme.SoftYellow
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,8 +24,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import com.petmed.app.ui.theme.GreenDark
-import com.petmed.app.ui.theme.OrangeDark
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,16 +38,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,20 +69,13 @@ import com.petmed.app.interview.GuideSpecies
 import com.petmed.app.interview.GuideStatus
 import com.petmed.app.interview.ItemState
 import com.petmed.app.interview.VaccineGuide
+import com.petmed.app.ui.components.ChoiceChip
+import com.petmed.app.ui.components.GreenHeader
+import com.petmed.app.ui.components.HealthNotice
 import com.petmed.app.ui.components.WheelDatePickerDialog
-import com.petmed.app.ui.theme.Blue
-import com.petmed.app.ui.theme.Brown
-import com.petmed.app.ui.theme.BrownLight
-import com.petmed.app.ui.theme.Cream
-import com.petmed.app.ui.theme.CreamDark
-import com.petmed.app.ui.theme.Green
-import com.petmed.app.ui.theme.Orange
-import com.petmed.app.ui.theme.Red
-import com.petmed.app.ui.theme.White
+import com.petmed.app.ui.components.WhiteCard
 import com.petmed.app.ui.viewmodel.VaccineViewModel
 import com.petmed.app.ui.viewmodel.toDoseRecords
-
-private val BlueDark = Color(0xFF4A90B0)
 
 private val TAB_LABELS = listOf("手冊", "紀錄", "問 AI")
 
@@ -108,22 +103,14 @@ fun VaccineGuideScreen(
         if (sp != null && b != null) VaccineGuide.evaluateAll(sp, b, today, doses) else emptyList()
     }
 
-    Column(Modifier.fillMaxSize().background(Cream)) {
-        Row(
-            Modifier.fillMaxWidth().background(Orange).statusBarsPadding().padding(horizontal = 4.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = White)
-            }
-            Text("寵物手冊：疫苗與檢測", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
+    Column(Modifier.fillMaxSize().background(Mint)) {
+        GreenHeader("手冊與 AI 問答", subtitle = "疫苗、檢測時程與季節提醒", onBack = onBack)
 
         val p = pet
         if (p == null) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("還沒有寵物資料。\n請先到「個人」新增寵物（要填種類與生日），手冊才能依年齡整理。",
-                    color = BrownLight, fontSize = 14.sp, lineHeight = 21.sp)
+                Text("還沒有寵物資料。\n請先到「寵物檔案與家人」新增寵物（要填種類與生日），手冊才能依年齡整理。",
+                    color = Sub, fontSize = 14.sp, lineHeight = 21.sp)
             }
             return@Column
         }
@@ -134,30 +121,30 @@ fun VaccineGuideScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 pets.forEach { x ->
-                    FilterChip(selected = x.id == p.id, onClick = { vm.selectPet(x.id) }, label = { Text(x.name) })
+                    ChoiceChip(x.name, selected = x.id == p.id) { vm.selectPet(x.id) }
                 }
             }
         }
 
         val sp = species
         if (sp == null) {
-            Column(Modifier.padding(16.dp).clip(RoundedCornerShape(14.dp)).background(White).padding(16.dp)) {
-                Text("${p.name} 的種類是「${p.species.ifBlank { "未填" }}」", color = Brown, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Column(Modifier.padding(16.dp).clip(RoundedCornerShape(14.dp)).background(Paper).padding(16.dp)) {
+                Text("${p.name} 的種類是「${p.species.ifBlank { "未填" }}」", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("手冊目前只有狗和貓。如果牠是狗或貓，請選一個：", color = BrownLight, fontSize = 13.sp)
+                Text("手冊目前只有狗和貓。如果牠是狗或貓，請選一個：", color = Sub, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GuideSpecies.values().forEach { s ->
-                        FilterChip(selected = false, onClick = { vm.pickSpecies(p.id, s) }, label = { Text(s.label) })
+                        ChoiceChip(s.label, selected = false) { vm.pickSpecies(p.id, s) }
                     }
                 }
             }
             return@Column
         }
 
-        TabRow(selectedTabIndex = tab, containerColor = White, contentColor = Orange) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TAB_LABELS.forEachIndexed { i, label ->
-                Tab(selected = i == tab, onClick = { tab = i }, text = { Text(label) })
+                ChoiceChip(label, selected = i == tab, modifier = Modifier.weight(1f)) { tab = i }
             }
         }
 
@@ -195,6 +182,38 @@ fun VaccineGuideScreen(
     }
 }
 
+/** 台灣的季節提醒，每一項附出處。 */
+@Composable
+private fun SeasonReminders() {
+    WhiteCard {
+        Text("台灣季節提醒", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        SEASON_REMINDERS.forEach { (title, text, source) ->
+            Spacer(Modifier.height(10.dp))
+            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(text, color = Ink, fontSize = 13.sp, lineHeight = 20.sp)
+            Text("出處：$source", color = Sub, fontSize = 11.sp)
+        }
+    }
+}
+
+private val SEASON_REMINDERS = listOf(
+    Triple(
+        "梅雨季：注意皮膚",
+        "梳毛時順便看皮膚和毛髮，有掉毛變多、禿一塊或一直舔抓，請獸醫看看。",
+        "ASPCA Dog Grooming Tips；VCA Grooming and Coat Care for Your Cat（梅雨季的關聯：【待補】）"
+    ),
+    Triple(
+        "夏天：注意中暑",
+        "劇烈喘氣、大量流口水、虛弱或走不穩時，移到陰涼通風處，用室溫涼水淋濕身體，並盡快送醫。",
+        "AVMA First Aid Tips for Pet Owners"
+    ),
+    Triple(
+        "心絲蟲：全年預防",
+        "由蚊子傳播。流行地區建議全年預防不中斷，開始前先做血液篩檢，做法請問獸醫。",
+        "ESCCAP Guideline 05: Control of Vector-Borne Diseases in Dogs and Cats"
+    )
+)
+
 // ───── 手冊 ─────
 
 @Composable
@@ -219,30 +238,33 @@ private fun HandbookTab(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // 頂部：寵物與年齡
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Orange).padding(horizontal = 22.dp, vertical = 20.dp)) {
-            Text(petName, color = White.copy(alpha = 0.9f), fontSize = 14.sp)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand).padding(horizontal = 22.dp, vertical = 20.dp)) {
+            Text(petName, color = Paper.copy(alpha = 0.9f), fontSize = 14.sp)
             Spacer(Modifier.height(2.dp))
             Text(
                 if (birth != null) VaccineGuide.ageText(birth, today) else "還沒有生日",
-                color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold
+                color = Paper, fontSize = 30.sp, fontWeight = FontWeight.Bold
             )
             if (birth == null) {
                 Spacer(Modifier.height(6.dp))
-                Text("到「個人」編輯寵物資料，填上生日後，就能算出時間。", color = White, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("到「寵物檔案與家人」編輯資料，填上生日後，就能算出時間。", color = Paper, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
         Text(
             if (aboutOpen) "關於這份手冊　收起" else "關於這份手冊　展開",
-            color = BrownLight, fontSize = 12.sp,
+            color = Sub, fontSize = 12.sp,
             modifier = Modifier.clickable { aboutOpen = !aboutOpen }.padding(horizontal = 6.dp, vertical = 2.dp)
         )
         if (aboutOpen) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(White).padding(16.dp)) {
-                Text(VaccineGuide.TAIPEI_NOTE, color = BrownLight, fontSize = 12.sp, lineHeight = 19.sp)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Paper).padding(16.dp)) {
+                Text(VaccineGuide.TAIPEI_NOTE, color = Sub, fontSize = 12.sp, lineHeight = 19.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(VaccineGuide.DISCLAIMER, color = BrownLight, fontSize = 12.sp, lineHeight = 19.sp)
+                Text(VaccineGuide.DISCLAIMER, color = Sub, fontSize = 12.sp, lineHeight = 19.sp)
             }
         }
+
+        SeasonReminders()
+        HealthNotice()
 
         // 名詞介紹：橫向滑動的小卡
         SectionTitle("先看懂這些名詞", "點一下看介紹")
@@ -250,16 +272,16 @@ private fun HandbookTab(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val tints = listOf(Blue, Green, Orange)
+            val tints = listOf(Brand, Leaf, Sun)
             topics.forEachIndexed { i, t ->
                 val tint = tints[i % tints.size]
                 Column(
                     Modifier.width(176.dp).clip(RoundedCornerShape(20.dp)).background(tint.copy(alpha = 0.16f))
                         .clickable { introKey = t.key }.padding(16.dp)
                 ) {
-                    Text(t.title, color = Brown, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2)
+                    Text(t.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2)
                     Spacer(Modifier.height(6.dp))
-                    Text(t.oneLine, color = BrownLight, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 3, minLines = 3)
+                    Text(t.oneLine, color = Sub, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 3, minLines = 3)
                 }
             }
         }
@@ -269,7 +291,7 @@ private fun HandbookTab(
             Spacer(Modifier.height(10.dp))
             SectionTitle("現在可以留意")
             if (attention.isEmpty()) {
-                Text("目前沒有需要安排的項目。", color = BrownLight, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Text("目前沒有需要安排的項目。", color = Sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
             } else {
                 attention.forEach { s ->
                     ItemCard(
@@ -300,23 +322,23 @@ private fun HandbookTab(
         VaccineGuide.topics.firstOrNull { it.key == k }?.let { t ->
             AlertDialog(
                 onDismissRequest = { introKey = null },
-                containerColor = White,
+                containerColor = Paper,
                 shape = RoundedCornerShape(24.dp),
-                title = { Text(t.title, color = Brown, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
+                title = { Text(t.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(t.oneLine, color = OrangeDark, fontSize = 14.sp, lineHeight = 21.sp)
+                        Text(t.oneLine, color = Ink, fontSize = 14.sp, lineHeight = 21.sp)
                         IntroBlock("預防什麼", t.protects)
                         IntroBlock("為什麼要打／做", t.why)
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Cream).padding(14.dp)) {
-                            Text("去診所可以這樣問", color = BrownLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint).padding(14.dp)) {
+                            Text("去診所可以這樣問", color = Sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
-                            Text("「${t.ask}」", color = Brown, fontSize = 14.sp, lineHeight = 21.sp)
+                            Text("「${t.ask}」", color = Ink, fontSize = 14.sp, lineHeight = 21.sp)
                         }
-                        Text("以上為一般性整理，實際請以獸醫的判斷為準。", color = BrownLight, fontSize = 11.sp)
+                        Text("以上為一般性整理，實際請以獸醫的判斷為準。", color = Sub, fontSize = 11.sp)
                     }
                 },
-                confirmButton = { TextButton(onClick = { introKey = null }) { Text("知道了", color = Orange, fontWeight = FontWeight.Bold) } }
+                confirmButton = { TextButton(onClick = { introKey = null }) { Text("知道了", color = Brand, fontWeight = FontWeight.Bold) } }
             )
         }
     }
@@ -325,27 +347,27 @@ private fun HandbookTab(
 @Composable
 private fun IntroBlock(label: String, body: String) {
     Column {
-        Text(label, color = BrownLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(body, color = Brown, fontSize = 14.sp, lineHeight = 22.sp)
+        Text(body, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
     }
 }
 
 @Composable
 private fun SectionTitle(text: String, sub: String? = null) {
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(text, color = Brown, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        if (sub != null) Text(sub, color = BrownLight, fontSize = 12.sp)
+        Text(text, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (sub != null) Text(sub, color = Sub, fontSize = 12.sp)
     }
 }
 
 private fun statusColor(s: GuideStatus): Color = when (s) {
-    GuideStatus.DONE -> GreenDark
-    GuideStatus.DUE -> OrangeDark
-    GuideStatus.SOON -> Blue
-    GuideStatus.LATER -> BrownLight
-    GuideStatus.PAST -> Red
-    GuideStatus.OPTIONAL -> BrownLight
+    GuideStatus.DONE -> Brand
+    GuideStatus.DUE -> Coral
+    GuideStatus.SOON -> Leaf
+    GuideStatus.LATER -> Sub
+    GuideStatus.PAST -> Coral
+    GuideStatus.OPTIONAL -> Sub
 }
 
 /** 左邊一條時間軸，右邊是卡片 */
@@ -362,12 +384,12 @@ private fun TimelineList(
     Column {
         list.forEachIndexed { i, item ->
             val st = stateByKey[item.key]
-            val dot = st?.let { statusColor(it.status) } ?: CreamDark
+            val dot = st?.let { statusColor(it.status) } ?: Leaf.copy(alpha = 0.4f)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(Modifier.width(22.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(24.dp))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
-                    if (i < list.lastIndex) Box(Modifier.width(2.dp).weight(1f).background(CreamDark))
+                    if (i < list.lastIndex) Box(Modifier.width(2.dp).weight(1f).background(Leaf.copy(alpha = 0.4f)))
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f).padding(bottom = 12.dp)) {
@@ -390,7 +412,7 @@ private fun PillButton(text: String, filled: Boolean, color: Color, onClick: () 
             .background(if (filled) color else color.copy(alpha = 0.12f))
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp)
     ) {
-        Text(text, color = if (filled) White else color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = if (filled) Paper else color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -407,18 +429,18 @@ private fun ItemCard(
 ) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(if (highlight) Color(0xFFFFF1E6) else White)
+            .background(if (highlight) SoftYellow else Paper)
             .clickable(onClick = onToggle)
             .animateContentSize()
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(item.title, color = Brown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(item.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(3.dp))
                 Text(
                     "${item.kind.label}　${item.ageText}${if (item.optional) "　視情況" else ""}",
-                    color = BrownLight, fontSize = 12.sp
+                    color = Sub, fontSize = 12.sp
                 )
             }
             if (state != null) {
@@ -433,17 +455,17 @@ private fun ItemCard(
         }
         if (state != null && (highlight || expanded)) {
             Spacer(Modifier.height(8.dp))
-            Text(VaccineGuide.describe(state, today), color = OrangeDark, fontSize = 13.sp)
+            Text(VaccineGuide.describe(state, today), color = Ink, fontSize = 13.sp)
         }
         if (expanded) {
             Spacer(Modifier.height(10.dp))
-            Text(item.desc, color = Brown, fontSize = 13.sp, lineHeight = 21.sp)
+            Text(item.desc, color = Ink, fontSize = 13.sp, lineHeight = 21.sp)
             Spacer(Modifier.height(8.dp))
-            Text("依據：${item.source}", color = BrownLight, fontSize = 11.sp)
+            Text("依據：${item.source}", color = Sub, fontSize = 11.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("這是什麼？", filled = false, color = BlueDark) { onIntro(VaccineGuide.topicKeyOf(item)) }
-                PillButton(if (item.kind.label == "檢測") "記錄已做" else "記錄已打", filled = true, color = Orange) { onRecord(item.key) }
+                PillButton("這是什麼？", filled = false, color = Brand) { onIntro(VaccineGuide.topicKeyOf(item)) }
+                PillButton(if (item.kind.label == "檢測") "記錄已做" else "記錄已打", filled = true, color = Brand) { onRecord(item.key) }
             }
         }
     }
@@ -460,26 +482,26 @@ private fun RecordsTab(
 ) {
     var deleting by remember { mutableStateOf<VaccineRecord?>(null) }
     Column(modifier.padding(16.dp)) {
-        TextButton(onClick = onAdd, modifier = Modifier.align(Alignment.End)) { Text("＋ 新增紀錄", color = Orange) }
+        TextButton(onClick = onAdd, modifier = Modifier.align(Alignment.End)) { Text("＋ 新增紀錄", color = Brand) }
         if (records.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("還沒有紀錄。\n打完疫苗或做完檢測後，在這裡記下日期，\n手冊就會算出下次時間。",
-                    color = BrownLight, fontSize = 14.sp, lineHeight = 21.sp)
+                    color = Sub, fontSize = 14.sp, lineHeight = 21.sp)
             }
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(records, key = { it.id }) { r ->
                     val title = VaccineGuide.items.firstOrNull { it.key == r.itemKey }?.title ?: r.itemKey
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(White).padding(start = 14.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Paper).padding(start = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                            Text(title, color = Brown, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            Text(r.doneDate, color = BrownLight, fontSize = 12.sp)
+                            Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(r.doneDate, color = Sub, fontSize = 12.sp)
                         }
                         IconButton(onClick = { deleting = r }) {
-                            Icon(Icons.Default.Delete, contentDescription = "刪除", tint = BrownLight)
+                            Icon(Icons.Default.Delete, contentDescription = "刪除", tint = Sub)
                         }
                     }
                 }
@@ -491,8 +513,8 @@ private fun RecordsTab(
             onDismissRequest = { deleting = null },
             title = { Text("刪除這筆紀錄？") },
             text = { Text("${r.doneDate}　${VaccineGuide.items.firstOrNull { it.key == r.itemKey }?.title ?: r.itemKey}") },
-            confirmButton = { TextButton(onClick = { onDelete(r.id); deleting = null }) { Text("刪除", color = Red) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消", color = BrownLight) } }
+            confirmButton = { TextButton(onClick = { onDelete(r.id); deleting = null }) { Text("刪除", color = Coral) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消", color = Sub) } }
         )
     }
 }
@@ -516,30 +538,30 @@ private fun RecordDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (presetKey != null) {
-                    Text(items.firstOrNull { it.key == presetKey }?.title ?: presetKey, color = Brown, fontWeight = FontWeight.Bold)
+                    Text(items.firstOrNull { it.key == presetKey }?.title ?: presetKey, color = Ink, fontWeight = FontWeight.Bold)
                 } else {
-                    Text("選擇項目", color = BrownLight, fontSize = 12.sp)
+                    Text("選擇項目", color = Sub, fontSize = 12.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items.forEach { it2 ->
-                            FilterChip(selected = chosen == it2.key, onClick = { chosen = it2.key }, label = { Text(it2.title, fontSize = 12.sp) })
+                            ChoiceChip(it2.title, selected = chosen == it2.key) { chosen = it2.key }
                         }
                     }
                 }
-                Text("日期", color = BrownLight, fontSize = 12.sp)
+                Text("日期", color = Sub, fontSize = 12.sp)
                 Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(CreamDark)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Leaf.copy(alpha = 0.4f))
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
-                    TextButton(onClick = { picking = true }) { Text(date, color = Brown, fontSize = 15.sp) }
+                    TextButton(onClick = { picking = true }) { Text(date, color = Ink, fontSize = 15.sp) }
                 }
             }
         },
         confirmButton = {
             TextButton(enabled = chosen != null, onClick = { chosen?.let { onConfirm(it, date) } }) {
-                Text("儲存", color = if (chosen != null) Orange else BrownLight)
+                Text("儲存", color = if (chosen != null) Brand else Sub)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = BrownLight) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = Sub) } }
     )
 
     if (picking) {
@@ -583,15 +605,15 @@ private fun AskTab(modifier: Modifier, vm: VaccineViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(White).padding(14.dp)) {
-                    Text("問手冊", color = Brown, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Paper).padding(14.dp)) {
+                    Text("問手冊", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Spacer(Modifier.height(4.dp))
                     Text("AI 只會根據這本手冊的內容和牠已記錄的資料回答，不診斷、不推薦藥物或產品。" +
-                        "牠現在該不該打，一律要問獸醫。", color = BrownLight, fontSize = 12.sp, lineHeight = 18.sp)
+                        "牠現在該不該打，一律要問獸醫。", color = Sub, fontSize = 12.sp, lineHeight = 18.sp)
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("牠現在有哪些可以安排？", "狂犬病疫苗多久打一次？", "為什麼幼犬貓要打好幾劑？", "快篩是什麼時候做？").forEach { q ->
-                            FilterChip(selected = false, enabled = !busy, onClick = { vm.ask(q) }, label = { Text(q, fontSize = 12.sp) })
+                            ChoiceChip(q, selected = false) { if (!busy) vm.ask(q) }
                         }
                     }
                 }
@@ -600,20 +622,21 @@ private fun AskTab(modifier: Modifier, vm: VaccineViewModel) {
                 val line = chat[i]
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        line.question, color = White, fontSize = 14.sp,
+                        line.question, color = Paper, fontSize = 14.sp,
                         modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(14.dp))
-                            .background(Orange).padding(horizontal = 12.dp, vertical = 8.dp)
+                            .background(Brand).padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                     Text(
-                        line.answer, color = Brown, fontSize = 14.sp, lineHeight = 21.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(White).padding(horizontal = 12.dp, vertical = 8.dp)
+                        line.answer, color = Ink, fontSize = 14.sp, lineHeight = 21.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Paper).padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }
-            if (busy) item { Text("AI 整理中…", color = BrownLight, fontSize = 13.sp) }
-            error?.let { e -> item { Text(e, color = Red, fontSize = 13.sp, lineHeight = 19.sp) } }
+            if (chat.isNotEmpty()) item { HealthNotice() }
+            if (busy) item { Text("AI 整理中…", color = Sub, fontSize = 13.sp) }
+            error?.let { e -> item { Text(e, color = Coral, fontSize = 13.sp, lineHeight = 19.sp) } }
         }
-        Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(Paper).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it },
                 placeholder = { Text("問一個關於疫苗或檢測的問題") },
@@ -621,7 +644,7 @@ private fun AskTab(modifier: Modifier, vm: VaccineViewModel) {
             )
             IconButton(enabled = input.isNotBlank() && !busy, onClick = { vm.ask(input); input = "" }) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "送出",
-                    tint = if (input.isNotBlank() && !busy) Orange else BrownLight)
+                    tint = if (input.isNotBlank() && !busy) Brand else Sub)
             }
         }
     }
