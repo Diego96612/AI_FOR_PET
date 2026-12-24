@@ -69,7 +69,7 @@ class DriveClient(private val token: String) {
         return list("name = '${quote(name)}' and $parent and trashed = false$type").firstOrNull()
     }
 
-    /** 別人分享給我的資料夾（家人用）。drive.file 權限下可能找不到，見 DriveAuth 說明。 */
+    /** 別人分享給我的資料夾（家人用）。需要完整的 drive 權限，見 DriveAuth 說明。 */
     fun findSharedFolder(name: String): DriveFile? =
         list("name = '${quote(name)}' and sharedWithMe = true and mimeType = '$FOLDER' and trashed = false").firstOrNull()
 

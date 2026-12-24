@@ -14,15 +14,16 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * 取得 Google 雲端硬碟的存取權（Android Identity 的 AuthorizationClient）。
- * 權限先用最小的 drive.file：App 只能讀寫自己建立的檔案。
- * 家人共用若在 drive.file 下讀不到分享的資料夾，才改用 [SCOPE_FULL]（見 README）。
+ * 權限用完整的 drive：drive.file 只能讀寫 App 自己建立、或使用者用挑選器選過的檔案，
+ * 家人讀不到別人分享過來的資料夾（Google 官方文件 api-specific-auth）。
+ * App 實際只讀寫「AI照顧日記」資料夾。
  */
 object DriveAuth {
     const val SCOPE_FILE = "https://www.googleapis.com/auth/drive.file"
     const val SCOPE_FULL = "https://www.googleapis.com/auth/drive"
 
     /** 目前使用的權限範圍 */
-    const val SCOPE = SCOPE_FILE
+    const val SCOPE = SCOPE_FULL
 
     sealed interface Outcome {
         data class Token(val accessToken: String) : Outcome
