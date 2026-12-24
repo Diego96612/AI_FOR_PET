@@ -52,6 +52,8 @@ AI 只做「整理與說明」，不診斷、不給劑量、不建議用藥。
 
 AI 功能使用 Google Gemini（免費版），金鑰由使用者在 App 的「雲端硬碟與 AI 設定」頁貼上，只存在手機裡，不寫進程式碼。免費版的內容 Google 可能拿來改進產品，也可能有人工審閱，這點在第一次開啟的同意頁有說明。
 
+預設模型是 `gemini-3.8-flash`；它太忙（HTTP 503）或額度用完（429）時，App 會依序改用 `gemini-3.6-flash`、`gemini-3.5-flash-lite`。
+
 ## 建置與測試
 
 1. 用 Android Studio 開啟本資料夾，等待 Gradle sync。
