@@ -2,7 +2,7 @@ package com.petmed.app.interview
 
 /**
  * 緊急紅旗。**只收「犬貓有出處」的項目**：Merck Veterinary Manual 飼主版（犬貓緊急處置，審閱 2025/12）
- * 與 AVMA Pet First Aid（2025）。詳見 `中化AI問診資料/整理/01_緊急紅旗清單.md`。
+ * 與 AVMA Pet First Aid（2025）。
  *
  * 注意：
  * - 中文提示為依來源重述，**尚未經獸醫審閱**。

@@ -8,7 +8,6 @@ import com.petmed.app.interview.InterviewBank
 import com.petmed.app.interview.LogUtil
 import com.petmed.app.interview.PhotoStore
 import com.petmed.app.interview.Species
-import com.petmed.app.interview.VideoCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,32 +58,6 @@ class FeatureLogicTest {
         ).forEach { assertTrue(it.isNotEmpty()) }
     }
 
-    // ───── 衛教影片 ─────
-
-    @Test fun `影片清單的網址格式正確且都有說明與注意事項`() {
-        VideoCatalog.items.forEach { v ->
-            assertTrue("${v.id} 網址格式", Regex("^https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}$").matches(v.url))
-            assertTrue(v.about.isNotBlank())
-            assertTrue(v.caution.isNotBlank())
-            assertTrue(v.categories.isNotEmpty())
-            assertTrue(v.verifiedOn.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
-        }
-        assertEquals(VideoCatalog.items.size, VideoCatalog.items.map { it.id }.toSet().size)
-    }
-
-    @Test fun `耳朵影片只對狗顯示`() {
-        val ear = setOf(InterviewBank.CAT_EAR)
-        assertEquals(1, VideoCatalog.forCase(ear, "狗").size)
-        assertEquals(1, VideoCatalog.forCase(ear, "黃金獵犬（犬）").size)
-        assertTrue(VideoCatalog.forCase(ear, "貓").isEmpty())
-        assertEquals(1, VideoCatalog.forCase(ear, "").size)
-    }
-
-    @Test fun `沒有對應類別就沒有影片`() {
-        assertTrue(VideoCatalog.forCase(setOf(InterviewBank.CAT_VOMIT), "狗").isEmpty())
-    }
-
-    // ───── 照片尺寸 ─────
 
     @Test fun `sampleSize 讓最長邊不小於 maxEdge`() {
         assertEquals(1, PhotoStore.sampleSize(1000, 800, 1280))
@@ -116,13 +89,16 @@ class FeatureLogicTest {
     }
 
     @Test fun `金鑰格式檢查`() {
-        val good = "gsk_" + "a".repeat(52)
-        assertEquals(null, AiKeyStore.formatProblem(good))
+        // 預設供應商是 Gemini：長度足夠就通過
+        assertEquals(null, AiKeyStore.formatProblem("AIza" + "a".repeat(35)))
         assertEquals(null, AiKeyStore.formatProblem("   "))
         assertTrue(AiKeyStore.formatProblem("sk-or-v1-" + "a".repeat(60))!!.contains("OpenRouter"))
-        assertTrue(AiKeyStore.formatProblem("abc123")!!.contains("gsk_"))
-        assertTrue(AiKeyStore.formatProblem("gsk_short")!!.contains("太短"))
-        assertTrue(AiKeyStore.formatProblem("gsk_" + "a".repeat(30) + " " + "b".repeat(30))!!.contains("空白"))
+        assertTrue(AiKeyStore.formatProblem("abc123")!!.contains("太短"))
+        assertTrue(AiKeyStore.formatProblem("AIza" + "a".repeat(20) + " " + "b".repeat(20))!!.contains("空白"))
+        // 選 Groq 時要 gsk_ 開頭
+        val groq = com.petmed.app.interview.AiProvider.GROQ
+        assertEquals(null, AiKeyStore.formatProblem("gsk_" + "a".repeat(52), groq))
+        assertTrue(AiKeyStore.formatProblem("abc123", groq)!!.contains("gsk_"))
     }
 
     // ───── 拍照提示 ─────

@@ -1,19 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AI照顧日記圖示：深綠底上的橘色貓臉，配黃色對話點（AI 助理） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,28 C39.64,28 28,39.64 28,54 C28,68.36 39.64,80 54,80 C68.36,80 80,68.36 80,54 C80,39.64 68.36,28 54,28 Z" />
-    <path
-        android:fillColor="#F5874F"
-        android:pathData="M44,48 L64,48 C65.1,48 66,48.9 66,50 L66,58 C66,59.1 65.1,60 64,60 L44,60 C42.9,60 42,59.1 42,58 L42,50 C42,48.9 42.9,48 44,48 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M46,53 L62,53 M46,56 L56,56"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.5"
-        android:strokeLineCap="round" />
+    <!-- 耳朵 -->
+    <path android:fillColor="#F7A145" android:pathData="M33,46 L36,27 L49,37 Z" />
+    <path android:fillColor="#F7A145" android:pathData="M75,46 L72,27 L59,37 Z" />
+    <path android:fillColor="#F2603C" android:pathData="M37,40 L38.5,31.5 L45,36.5 Z" />
+    <path android:fillColor="#F2603C" android:pathData="M71,40 L69.5,31.5 L63,36.5 Z" />
+    <!-- 臉 -->
+    <path android:fillColor="#F7A145" android:pathData="M54,34 C70,34 79,44 79,56 C79,69 68,77 54,77 C40,77 29,69 29,56 C29,44 38,34 54,34 Z" />
+    <!-- 嘴邊 -->
+    <path android:fillColor="#FFF1CC" android:pathData="M54,58 C61,58 65,62 65,66 C65,71 60,73 54,73 C48,73 43,71 43,66 C43,62 47,58 54,58 Z" />
+    <!-- 眼睛 -->
+    <path android:fillColor="#12312A" android:pathData="M45,52 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0" />
+    <path android:fillColor="#12312A" android:pathData="M63,52 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0" />
+    <!-- 鼻子與嘴 -->
+    <path android:fillColor="#F2603C" android:pathData="M51,60 L57,60 L54,63.5 Z" />
+    <path android:strokeColor="#12312A" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M54,63.5 C54,66 51.5,67.5 49.5,66.5 M54,63.5 C54,66 56.5,67.5 58.5,66.5" />
+    <!-- 黃色對話點 -->
+    <path android:fillColor="#FFC83D" android:pathData="M74,72 m-6,0 a6,6 0,1 0,12 0 a6,6 0,1 0,-12 0" />
 </vector>

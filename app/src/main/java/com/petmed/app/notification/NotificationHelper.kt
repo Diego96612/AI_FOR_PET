@@ -15,10 +15,10 @@ object NotificationHelper {
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "用藥提醒",
+            "照顧提醒",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "寵物用藥時間通知"
+            description = "餵食、用藥等照顧時間通知"
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
@@ -37,8 +37,8 @@ object NotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("用藥提醒")
-            .setContentText("該給寵物服用：$medicationName")
+            .setContentTitle("照顧提醒")
+            .setContentText("時間到了：$medicationName")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

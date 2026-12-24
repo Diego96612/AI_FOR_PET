@@ -5,15 +5,21 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val LightColorScheme = lightColorScheme(
-    primary = Orange,
-    onPrimary = White,
-    secondary = Green,
-    onSecondary = White,
-    tertiary = Blue,
-    background = Cream,
-    surface = White,
-    onBackground = Brown,
-    onSurface = Brown,
+    primary = Brand,
+    onPrimary = Paper,
+    primaryContainer = Mint,
+    onPrimaryContainer = Ink,
+    secondary = Sun,
+    onSecondary = Ink,
+    tertiary = Leaf,
+    error = Coral,
+    background = Mint,
+    surface = Paper,
+    surfaceVariant = Mint,
+    onBackground = Ink,
+    onSurface = Ink,
+    onSurfaceVariant = Sub,
+    outline = Leaf,
 )
 
 @Composable

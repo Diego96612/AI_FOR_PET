@@ -13,6 +13,9 @@ interface MedicationRecordDao {
     @Query("SELECT * FROM medication_records ORDER BY id DESC")
     fun getAll(): Flow<List<MedicationRecord>>
 
+    @Query("SELECT * FROM medication_records ORDER BY id DESC")
+    suspend fun getAllOnce(): List<MedicationRecord>
+
     @Insert
     suspend fun insert(record: MedicationRecord): Long
 

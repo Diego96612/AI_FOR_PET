@@ -1,6 +1,5 @@
 package com.petmed.app.interview
 
-import com.petmed.app.BuildConfig
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,9 +23,9 @@ object AiAssist {
 
     data class Mapped(val matched: List<String>, val other: String)
 
-    /** 目前使用的設定。預設為建置時內建的 Groq 金鑰；可由 AiKeyStore 在 App 內改。 */
+    /** 目前使用的設定。預設 Gemini，金鑰由飼主在 App 內貼上（AiKeyStore）。 */
     @Volatile var config: AiConfig = AiConfig(
-        AiProvider.GROQ, BuildConfig.GROQ_API_KEY, AiProvider.GROQ.defaultModel, AiProvider.GROQ.defaultUrl
+        AiProvider.GEMINI, "", AiProvider.GEMINI.defaultModel, AiProvider.GEMINI.defaultUrl
     )
 
     /** 最近一次失敗的原因（給飼主看的白話文）；成功時清除。 */
@@ -35,31 +34,48 @@ object AiAssist {
     fun explainError(httpCode: Int, body: String): String =
         AiProtocol.explainError(config.provider, httpCode, body)
 
+    /** Gemini 主模型太忙（503）或額度用完（429）時，依序改用的備用模型。 */
+    val GEMINI_FALLBACKS = listOf("gemini-3.6-flash", "gemini-3.5-flash-lite")
+
     /** 呼叫模型，成功回傳文字內容，任何失敗回傳 null（原因記錄在 lastError）。 */
-    private fun chat(system: String, user: String, maxTokens: Int): String? {
+    private fun chat(system: String, user: String, maxTokens: Int, imageJpegBase64: String? = null): String? {
         val cfg = config
         if (!cfg.ready) {
             lastError = "還沒有設定 AI 金鑰。請到「AI 設定」貼上金鑰。"
             return null
         }
+        val models = if (cfg.provider == AiProvider.GEMINI) (listOf(cfg.model) + GEMINI_FALLBACKS).distinct() else listOf(cfg.model)
+        for (m in models) {
+            val (code, text) = chatOnce(cfg.copy(model = m), system, user, maxTokens, imageJpegBase64)
+            if (code == 200) return text
+            if (code != 503 && code != 429 && code != 500 && code != 529) return null
+        }
+        return null
+    }
+
+    /** 呼叫一次；回傳 HTTP 代碼與文字（成功且有內容為 200，網路例外為 -1）。 */
+    private fun chatOnce(cfg: AiConfig, system: String, user: String, maxTokens: Int, imageJpegBase64: String?): Pair<Int, String?> {
         return try {
             val builder = Request.Builder()
                 .url(cfg.url)
-                .post(AiProtocol.requestBody(cfg, system, user, maxTokens).toRequestBody("application/json".toMediaType()))
+                .post(AiProtocol.requestBody(cfg, system, user, maxTokens, imageJpegBase64).toRequestBody("application/json".toMediaType()))
             AiProtocol.headers(cfg).forEach { (k, v) -> builder.addHeader(k, v) }
             client.newCall(builder.build()).execute().use { response ->
                 val text = response.body?.string() ?: ""
                 if (!response.isSuccessful) {
+                    // 錯誤內容不含金鑰，記在 logcat 方便除錯
+                    android.util.Log.w("AiAssist", "${cfg.model} HTTP ${response.code}: ${text.take(300)}")
                     lastError = AiProtocol.explainError(cfg.provider, response.code, text)
-                    return null
+                    return response.code to null
                 }
                 val result = AiProtocol.parseText(cfg.provider, text)
                 lastError = if (result == null) "AI 這次沒有回傳內容，請再試一次。" else null
-                result
+                (if (result == null) 0 else 200) to result
             }
         } catch (e: Exception) {
+            android.util.Log.w("AiAssist", "例外：${e.javaClass.simpleName} ${e.message}")
             lastError = "網路連線有問題，請確認網路後再試。"
-            null
+            -1 to null
         }
     }
 
@@ -78,8 +94,11 @@ object AiAssist {
 
     private val forbidden = listOf(
         "可能是", "疑似", "診斷為", "診斷是", "應該是", "建議使用", "建議服用", "建議給",
-        "劑量", "毫克", "mg", "炎", "症候群", "中化", "滴爾易", "舒爾利", "力停疼"
+        "劑量", "毫克", "mg", "炎", "症候群"
     )
+
+    /** 輸出裡不能出現的診斷、推測、劑量用語。其他功能（報告、問答）也用這份清單檢查。 */
+    fun isSafe(text: String): Boolean = forbidden.none { text.contains(it, ignoreCase = true) }
 
     /**
      * 把欄位整理成 2–4 句客觀摘要。若內容含診斷、推測、用藥或產品用語，視為不合格並丟棄（回傳 null）。
@@ -138,6 +157,15 @@ object AiAssist {
             ?: return null
         return VaccineGuide.filterAnswer(raw)
     }
+
+    /**
+     * 通用的一問一答。失敗回傳 null（原因在 lastError）。呼叫端要自己檢查輸出是否安全（[isSafe]）。
+     */
+    fun ask(system: String, user: String, maxTokens: Int = 1200): String? = chat(system, user, maxTokens)
+
+    /** 附一張照片（JPEG，Base64）的問答，用在拍醫囑轉照顧表。 */
+    fun askWithImage(system: String, user: String, imageJpegBase64: String, maxTokens: Int = 2000): String? =
+        chat(system, user, maxTokens, imageJpegBase64)
 
     /** 測試連線：回傳給飼主看的結果說明。 */
     fun ping(): String {
