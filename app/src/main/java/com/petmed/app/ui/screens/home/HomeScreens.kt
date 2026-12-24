@@ -19,6 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -278,6 +281,13 @@ private fun StepCell(index: Int, text: String, bg: androidx.compose.ui.graphics.
                 .background(bg),
             contentAlignment = Alignment.TopStart,
         ) {
+            // 每一步配一個簡單圖示：1 看標籤、2 包進食物、3 觀察
+            val icon = when (index) {
+                1 -> Icons.Outlined.Description
+                2 -> Icons.Outlined.Restaurant
+                else -> Icons.Outlined.Visibility
+            }
+            Icon(icon, contentDescription = null, tint = Brand, modifier = Modifier.align(Alignment.Center).size(32.dp))
             Box(
                 Modifier
                     .padding(6.dp)

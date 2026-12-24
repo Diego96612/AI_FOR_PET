@@ -34,6 +34,9 @@ object AiAssist {
     fun explainError(httpCode: Int, body: String): String =
         AiProtocol.explainError(config.provider, httpCode, body)
 
+    /** Gemini 主模型太忙（503）或額度用完（429）時，依序改用的備用模型。 */
+    val GEMINI_FALLBACKS = listOf("gemini-3.6-flash", "gemini-3.5-flash-lite")
+
     /** 呼叫模型，成功回傳文字內容，任何失敗回傳 null（原因記錄在 lastError）。 */
     private fun chat(system: String, user: String, maxTokens: Int, imageJpegBase64: String? = null): String? {
         val cfg = config
@@ -41,6 +44,17 @@ object AiAssist {
             lastError = "還沒有設定 AI 金鑰。請到「AI 設定」貼上金鑰。"
             return null
         }
+        val models = if (cfg.provider == AiProvider.GEMINI) (listOf(cfg.model) + GEMINI_FALLBACKS).distinct() else listOf(cfg.model)
+        for (m in models) {
+            val (code, text) = chatOnce(cfg.copy(model = m), system, user, maxTokens, imageJpegBase64)
+            if (code == 200) return text
+            if (code != 503 && code != 429 && code != 500 && code != 529) return null
+        }
+        return null
+    }
+
+    /** 呼叫一次；回傳 HTTP 代碼與文字（成功且有內容為 200，網路例外為 -1）。 */
+    private fun chatOnce(cfg: AiConfig, system: String, user: String, maxTokens: Int, imageJpegBase64: String?): Pair<Int, String?> {
         return try {
             val builder = Request.Builder()
                 .url(cfg.url)
@@ -49,16 +63,19 @@ object AiAssist {
             client.newCall(builder.build()).execute().use { response ->
                 val text = response.body?.string() ?: ""
                 if (!response.isSuccessful) {
+                    // 錯誤內容不含金鑰，記在 logcat 方便除錯
+                    android.util.Log.w("AiAssist", "${cfg.model} HTTP ${response.code}: ${text.take(300)}")
                     lastError = AiProtocol.explainError(cfg.provider, response.code, text)
-                    return null
+                    return response.code to null
                 }
                 val result = AiProtocol.parseText(cfg.provider, text)
                 lastError = if (result == null) "AI 這次沒有回傳內容，請再試一次。" else null
-                result
+                (if (result == null) 0 else 200) to result
             }
         } catch (e: Exception) {
+            android.util.Log.w("AiAssist", "例外：${e.javaClass.simpleName} ${e.message}")
             lastError = "網路連線有問題，請確認網路後再試。"
-            null
+            -1 to null
         }
     }
 

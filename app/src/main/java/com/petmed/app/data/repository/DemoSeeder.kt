@@ -94,11 +94,11 @@ object DemoSeeder {
                     updatedBy = if (i % 3 == 0) family else me, updatedAt = System.currentTimeMillis() - i * 86_400_000L)
             )
             if (i >= 1) {
-                db.recordDao().upsertCheck(CareCheck(petId = petId, date = date, taskKey = "feed:早餐", label = "早餐", doneBy = family))
-                db.recordDao().upsertCheck(CareCheck(petId = petId, date = date, taskKey = "feed:晚餐", label = "晚餐", doneBy = me))
+                db.recordDao().upsertCheck(CareCheck(petId = petId, date = date, taskKey = "feed:早餐", label = "早餐", doneBy = family, doneAt = at(date, "08:05")))
+                db.recordDao().upsertCheck(CareCheck(petId = petId, date = date, taskKey = "feed:晚餐", label = "晚餐", doneBy = me, doneAt = at(date, "19:05")))
             }
         }
-        db.recordDao().upsertCheck(CareCheck(petId = petId, date = today, taskKey = "feed:早餐", label = "早餐", doneBy = family))
+        db.recordDao().upsertCheck(CareCheck(petId = petId, date = today, taskKey = "feed:早餐", label = "早餐", doneBy = family, doneAt = at(today, "08:05")))
 
         // ── 提醒：餵食兩餐，加上醫囑轉來的眼藥水 ──
         val everyDay = "1,2,3,4,5,6,7"
@@ -151,4 +151,10 @@ object DemoSeeder {
         DemoStore.setDemo(c, true)
         DemoStore.setSeeded(c, true)
     }
+
+    /** 台灣時間某天某時的毫秒，示範打勾時間用。 */
+    private fun at(date: String, hm: String): Long =
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.TAIWAN)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Taipei") }
+            .parse("$date $hm")?.time ?: System.currentTimeMillis()
 }

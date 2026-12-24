@@ -121,6 +121,7 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
             if (reply == null) return@launch
             val ok = reply.isNotEmpty() && reply.length <= 120 && AiAssist.isSafe(reply) &&
                 TrendCalc.numbersFrom(reply, facts) && listOf("因為", "可能", "！", "!").none { reply.contains(it) }
+            android.util.Log.i("ReportAI", "ok=$ok reply=$reply")
             val text = if (ok) reply else withVet(source)
             db.reportDao().upsertReport(ReportCache(petId = d.pet.id, date = today, kind = "WEEK", text = source + SPLIT + text))
             aiSummary = source to text
